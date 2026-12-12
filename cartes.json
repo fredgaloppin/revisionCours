@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cartes": [
+    {
+      "cours": "Sellerie-Maréchalerie",
+      "type": "definition",
+      "question": "Le brochoir",
+      "reponse": "Le brochoir sert à brocher les clous. Il est composé d’une extrémité ronde à tête plate et d’une penne fourchue, recourbée vers le manche, qui sert d’arrache-clou. Il est forgé à la main dans un morceau d’acier. Il permet de brocher les clous de manière régulière dans le pied. Lorsque le clou entre dans la corne, le bruit produit par le marteau permet de localiser l’endroit où est le clou.",
+      "page": 7,
+      "revisions": 0
+    },
+    {
+      "cours": "Sellerie-Maréchalerie",
+      "type": "question",
+      "question": "Quels sont les outils du parage ?",
+      "reponse": "- Rogne-pied\n- mailloche\n- tenaille à parer\n- rainette et râpe.",
+      "page": 14,
+      "revisions": 0
+    },
+    {
+      "cours": "Sellerie-Maréchalerie",
+      "type": "question",
+      "question": "Quels sont les différentes causes possibles des fourbures?",
+      "reponse": "- Suralimentation.\n- l'absorption d'une grande quantité d'eau froide.\n- intoxication médicamenteuse.\n- états infectieux.\n- causes mécaniques.\n- étalons trop nourris et trop de tempérament au début de la saison des saillies.",
+      "page": "26-27",
+      "revisions": 0
+    },
+    {
+      "cours": "Sellerie-Maréchalerie",
+      "type": "question",
+      "question": "Quels sont les symptômes des fourbures?",
+      "reponse": "- campé du devant et sous lui derrière\n- si 4 pieds la station debout presque impossible\n- La douleur intense peut entraîner gièvre et sudation, les muqueuses oculaires sont congestionnées\n- Le début peut-être confondu avec une colique\n- Signe majeur: pouls digité (battements plantaires), car hypertension\n- relevé au pied ou sur le canon, le pouls est rapide et tendu\n- La bascule de la 3ème phalange est classiquement attribuée à la traction du tendon perforant. ...",
+      "page": 28,
+      "revisions": 0
+    },
+    {
+      "cours": "Sellerie-Maréchalerie",
+      "type": "question",
+      "question": "Quels sont les outils du maréchal ferrant? (indices:15)",
+      "reponse": "- Le brochoir.\n- La tenaille à déferrer ou tricoise à déferrer.\n- Le rogne-pied.\n- La mailloche.\n- La râpe.\n- La tenaille à parer.\n- La rainette.\n- La tricoise à river.\n- Le dérivoir-dégorgeoir.\n- La pince crocodile.\n- La tenaille de forge.\n- Le marteau de forge.\n- Le tablier.\n- La forge.\n- L'enclume.",
+      "page": "7-11",
+      "revisions": 0
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172554">
+  <meta name="description" content="Révise tes cours par paquets de cartes, même hors connexion.">
+  <title>Révision de cours</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/app.css">
+  <script defer src="./js/app.js"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+  <header class="bg-blue-950 text-white">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+      <h1 class="text-xl font-semibold tracking-tight sm:text-2xl">Révision de cours</h1>
+      <div class="flex flex-wrap items-center gap-3">
+        <p id="connection" class="text-sm text-blue-100"></p>
+        <button id="install" class="btn-secondary" type="button" hidden>Installer</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl space-y-4 px-4 py-5 sm:px-6">
+    <p id="error" class="rounded-xl border border-red-200 bg-red-50 p-3 text-red-900" role="alert" hidden></p>
+
+    <section class="panel" aria-labelledby="setup-title">
+      <h2 id="setup-title" class="text-lg font-semibold">Choisir les cartes à réviser</h2>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        <label class="font-medium">Cours
+          <select id="course" class="field mt-1" disabled>
+            <option value="">Tous les cours</option>
+          </select>
+        </label>
+        <label class="font-medium">Ordre des cartes
+          <select id="order" class="field mt-1">
+            <option value="list">Ordre de la liste</option>
+            <option value="random">Aléatoire</option>
+            <option value="least-reviewed">Les moins validées d’abord</option>
+          </select>
+        </label>
+        <label class="font-medium">Cartes par paquet
+          <select id="batch-size" class="field mt-1">
+            <option value="5">5 cartes</option>
+            <option value="10">10 cartes</option>
+            <option value="15">15 cartes</option>
+            <option value="20">20 cartes</option>
+            <option value="all">Toutes les cartes sélectionnées</option>
+          </select>
+        </label>
+      </div>
+      <p id="availability" class="mt-3 text-sm text-slate-600">Chargement des cartes…</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button id="start" type="button" class="btn-primary" disabled>Commencer</button>
+        <button id="resume" type="button" class="btn-secondary" hidden>Reprendre la séance</button>
+      </div>
+    </section>
+
+    <section id="study" class="panel" aria-labelledby="study-title" hidden>
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="study-title" class="text-lg font-semibold" tabindex="-1">Révision</h2>
+        <p id="progress" class="text-sm font-medium text-slate-600" aria-live="polite"></p>
+      </div>
+      <div id="flashcard" class="mt-3 rounded-xl bg-blue-50 p-4 sm:p-5" hidden>
+        <div class="break-words">
+          <p id="card-context" class="text-sm font-semibold text-blue-900"></p>
+          <p id="card-question" class="mt-2 whitespace-pre-wrap text-xl font-semibold leading-snug" tabindex="-1"></p>
+        </div>
+        <div id="answer" class="break-words" hidden>
+          <p class="text-sm font-semibold text-blue-900">Réponse</p>
+          <p id="card-answer" class="mt-2 whitespace-pre-wrap leading-relaxed" tabindex="-1"></p>
+        </div>
+      </div>
+      <p id="study-message" class="mt-3 text-slate-700" hidden></p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button id="reveal" type="button" class="btn-primary" hidden>Afficher la réponse</button>
+        <button id="correct" type="button" class="btn-primary" hidden>Bon</button>
+        <button id="retry" type="button" class="btn-secondary" hidden>À revoir</button>
+        <button id="next-batch" type="button" class="btn-primary" hidden>Paquet suivant</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="cards-title">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="cards-title" class="text-lg font-semibold">Mes cartes</h2>
+        <div class="flex flex-wrap gap-2">
+          <button id="import" type="button" class="btn-secondary" disabled>Importer JSON</button>
+          <button id="export" type="button" class="btn-secondary" disabled>Exporter JSON</button>
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <label class="mt-3 block text-sm font-medium">À l’importation
+        <select id="import-mode" class="field mt-1 max-w-xs">
+          <option value="merge">Ajouter les cartes</option>
+          <option value="replace">Remplacer la collection</option>
+        </select>
+      </label>
+      <p id="notice" class="mt-2 text-sm text-slate-700" role="status"></p>
+
+      <details id="editor" class="mt-4 rounded-lg border border-slate-200">
+        <summary id="editor-title" class="disclosure">Ajouter une carte</summary>
+        <form id="card-form" class="grid gap-3 border-t border-slate-200 p-3 sm:grid-cols-2">
+          <label class="text-sm font-medium">Cours
+            <input id="edit-course" class="field mt-1" list="course-names" required>
+            <datalist id="course-names"></datalist>
+          </label>
+          <label class="text-sm font-medium">Type
+            <select id="edit-type" class="field mt-1">
+              <option value="question">Question-réponse</option>
+              <option value="definition">Définition</option>
+            </select>
+          </label>
+          <label class="text-sm font-medium">Question ou concept
+            <textarea id="edit-question" class="field mt-1" rows="2" required></textarea>
+          </label>
+          <label class="text-sm font-medium">Page(s) du manuel
+            <input id="edit-page" class="field mt-1" placeholder="7 ou 14–16">
+          </label>
+          <label class="text-sm font-medium sm:col-span-2">Réponse
+            <textarea id="edit-answer" class="field mt-1" rows="4" required></textarea>
+          </label>
+          <div class="flex flex-wrap gap-2 sm:col-span-2">
+            <button id="save-card" class="btn-primary" type="submit" disabled>Enregistrer</button>
+            <button id="cancel-edit" class="btn-secondary" type="button" hidden>Annuler</button>
+          </div>
+        </form>
+      </details>
+
+      <details class="mt-3 rounded-lg border border-slate-200">
+        <summary class="disclosure">Liste des cartes <span id="list-count" class="font-normal text-slate-600"></span></summary>
+        <ul id="card-list" class="divide-y divide-slate-200 border-t border-slate-200"></ul>
+      </details>
+    </section>
+  </main>
+
+  <template id="card-row">
+    <li class="flex flex-wrap items-start justify-between gap-2 p-3">
+      <div class="min-w-0 flex-1 break-words">
+        <p class="card-name whitespace-pre-wrap font-medium"></p>
+        <p class="card-meta mt-1 text-sm text-slate-600"></p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button class="edit-card btn-secondary" type="button">Modifier</button>
+        <button class="delete-card btn-secondary" type="button">Supprimer</button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>
