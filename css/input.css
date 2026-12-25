@@ -30,3 +30,15 @@
     border-left: 1px solid #bfdbfe;
   }
 }
+
+/* Révision de cours 1.1 : navigation et pagination sans dépendance d’exécution. */
+.revision-version{font-size:.75rem;font-weight:400;color:#bfdbfe;white-space:nowrap}
+.revision-nav{display:flex;gap:.5rem}.revision-nav button{flex:1}
+.revision-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem;margin-top:.75rem}
+.revision-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.revision-page-label{display:flex;align-items:center;gap:.4rem;font-size:.875rem;white-space:nowrap}
+.revision-page-label .field{width:4.5rem;padding:.4rem;text-align:center}
+.revision-filters .field[hidden],#course-search[hidden]{display:none}
+
+.revision-pagination-top{justify-content:space-between;margin-top:.5rem}
+@media (max-width:639px){#card-list li>div:first-child{flex-basis:100%}}
