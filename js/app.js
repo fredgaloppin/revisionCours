@@ -1,6 +1,41 @@
 "use strict";
 
-const $ = id => document.getElementById(id);
+// Les contrôles gardent leur état lors de la navigation, mais une seule vue
+// est montée. Les lignes de la liste sont détruites quand elle est quittée.
+const studyView = document.getElementById("study-view");
+const cardsView = document.getElementById("cards-template").content.firstElementChild.cloneNode(true);
+const elements = new Map([...document.querySelectorAll("[id]"), ...cardsView.querySelectorAll("[id]"), cardsView].map(el => [el.id, el]));
+const $ = id => elements.get(id) || document.getElementById(id);
+const PAGE_SIZE = 20;
+const COURSE_LIMIT = 80;
+let activeView = "study";
+let pageNumber = 1;
+let pageCount = 1;
+let selectedCourse = "";
+let courses = [];
+function switchView(view) {
+  if (activeView === view) return;
+  if (view === "study") {
+    $("card-list").replaceChildren();
+    $("cards-course").replaceChildren();
+    $("course-names").replaceChildren();
+  } else {
+    $("course").replaceChildren();
+  }
+  $("view-container").replaceChildren(view === "study" ? studyView : cardsView);
+  activeView = view;
+  for (const [name, id] of [["study", "nav-study"], ["cards", "nav-cards"]]) {
+    const button = $(id), active = view === name;
+    button.classList.toggle("btn-primary", active);
+    button.classList.toggle("btn-secondary", !active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  renderCourseOptions();
+  if (view === "cards") renderCourseSuggestions();
+  renderList();
+  if (view === "study" && state.session && !$("study").hidden) renderStudy();
+}
 const DEFAULT_BATCH_SIZE = 5;
 const STORAGE_KEY = "revision-cours-v1:" + new URL(".", location.href).pathname;
 const TYPES = { question: "Question", definition: "Définition" };
@@ -93,29 +128,87 @@ function restoreState(stored) {
 }
 
 function matchesCourse(card) {
-  return !$("course").value || card.cours === $("course").value;
+  return !selectedCourse || card.cours === selectedCourse;
 }
 
 function cardContext(card) {
   return [card.cours, TYPES[card.type], card.page && `Manuel p. ${card.page}`].filter(Boolean).join(" · ");
 }
 
+function searchKey(value) {
+  return String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function renderCourseOptions() {
+  const select = $(activeView === "study" ? "course" : "cards-course");
+  const search = $(activeView === "study" ? "course-search" : "cards-course-search");
+  search.hidden = courses.length <= COURSE_LIMIT;
+  if (search.hidden) search.value = "";
+  const needle = searchKey(search.value.trim());
+  const matching = courses.filter(course => searchKey(course).includes(needle));
+  const options = matching.slice(0, COURSE_LIMIT);
+  if (selectedCourse && !options.includes(selectedCourse)) options.unshift(selectedCourse);
+  select.replaceChildren(new Option("Tous les cours", ""), ...options.map(course => new Option(course, course)));
+  if (matching.length > COURSE_LIMIT) {
+    const more = new Option(`… ${matching.length - COURSE_LIMIT} autre(s) : précise la recherche`, "");
+    more.disabled = true;
+    select.append(more);
+  }
+  select.value = selectedCourse;
+  select.disabled = courses.length === 0;
+}
+
+function renderCourseSuggestions() {
+  if (activeView !== "cards") return;
+  const needle = searchKey($("edit-course").value.trim());
+  $("course-names").replaceChildren(...courses.filter(course => searchKey(course).includes(needle)).slice(0, 20).map(course => new Option(course)));
+}
+
 function renderCourses() {
-  const current = $("course").value;
-  const courses = [...new Set(state.cards.map(card => card.cours))].sort((a, b) => a.localeCompare(b, "fr"));
-  $("course").replaceChildren(new Option("Tous les cours", ""), ...courses.map(course => new Option(course, course)));
-  $("course-names").replaceChildren(...courses.map(course => new Option(course)));
-  $("course").value = courses.includes(current) ? current : "";
-  $("course").disabled = courses.length === 0;
+  courses = [...new Set(state.cards.map(card => card.cours))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (!courses.includes(selectedCourse)) selectedCourse = "";
+  renderCourseOptions();
+  renderCourseSuggestions();
+  renderList();
+}
+
+function changeCourse(value) {
+  selectedCourse = value;
+  pageNumber = 1;
+  renderList();
+}
+
+function filteredCards() {
+  const tokens = searchKey($("card-search").value).trim().split(/\s+/).filter(Boolean);
+  return state.cards.map((card, index) => ({card, index})).filter(({card}) => {
+    if (!matchesCourse(card)) return false;
+    if (!tokens.length) return true;
+    const text = searchKey([card.cours, TYPES[card.type], card.question, card.reponse, card.page].join(" "));
+    return tokens.every(token => text.includes(token));
+  });
+}
+
+function goToPage(number) {
+  pageNumber = Math.max(1, Math.min(pageCount, Math.trunc(Number(number)) || 1));
   renderList();
 }
 
 function renderList() {
+  const available = state.cards.filter(matchesCourse).length;
+  const batchSize = selectedBatchSize(available);
+  $("availability").textContent = available
+    ? `${available} carte(s) · ${Math.ceil(available / batchSize)} paquet(s)`
+    : "Aucune carte. Ajoute une carte ou importe un fichier JSON.";
+  $("start").disabled = available === 0;
+  if (activeView !== "cards") return;
+
+  const filtered = filteredCards();
+  pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  pageNumber = Math.max(1, Math.min(pageNumber, pageCount));
+  const start = (pageNumber - 1) * PAGE_SIZE;
+  const page = filtered.slice(start, start + PAGE_SIZE);
   const rows = document.createDocumentFragment();
-  let count = 0;
-  state.cards.forEach((card, index) => {
-    if (!matchesCourse(card)) return;
-    count++;
+  for (const {card, index} of page) {
     const row = $("card-row").content.cloneNode(true);
     row.querySelector(".card-name").textContent = card.question;
     const revisions = card.revisions ? `Validée ${card.revisions} fois` : "Jamais validée";
@@ -123,14 +216,22 @@ function renderList() {
     row.querySelector(".edit-card").addEventListener("click", () => editCard(index));
     row.querySelector(".delete-card").addEventListener("click", () => deleteCard(index));
     rows.append(row);
-  });
+  }
   $("card-list").replaceChildren(rows);
-  $("list-count").textContent = `(${count})`;
-  const batchSize = selectedBatchSize(count);
-  $("availability").textContent = count
-    ? `${count} carte(s) · ${Math.ceil(count / batchSize)} paquet(s)`
-    : "Aucune carte. Ajoute une carte ou importe un fichier JSON.";
-  $("start").disabled = count === 0;
+  $("card-list").hidden = !page.length;
+  $("list-count").textContent = page.length
+    ? `${start + 1}–${start + page.length} sur ${filtered.length} carte(s) · ${state.cards.length} au total`
+    : `0 résultat · ${state.cards.length} carte(s) au total`;
+  $("empty-results").hidden = !!page.length;
+  $("page-status-top").textContent = `Page ${pageNumber} / ${pageCount}`;
+  $("page-prev-top").disabled = pageNumber <= 1;
+  $("page-next-top").disabled = pageNumber >= pageCount;
+  $("page-number").max = pageCount;
+  $("page-number").value = pageNumber;
+  $("page-number").disabled = pageCount === 1;
+  $("page-total").textContent = `/ ${pageCount}`;
+  $("page-first").disabled = $("page-prev").disabled = pageNumber <= 1;
+  $("page-next").disabled = $("page-last").disabled = pageNumber >= pageCount;
 }
 
 function shuffled(cards) {
@@ -165,6 +266,7 @@ function startStudy() {
 }
 
 function showStudy() {
+  switchView("study");
   renderStudy();
   $("study-title").focus({ preventScroll: true });
   $("study").scrollIntoView({ block: "start" });
@@ -282,10 +384,16 @@ function saveCard(event) {
       cards[editingIndex] = { ...card, id, revisions };
     }
     if (!save({ ...state, cards })) return;
+    const savedId = cards[editingIndex === null ? cards.length - 1 : editingIndex].id;
     resetEditor();
+    selectedCourse = card.cours;
+    $("card-search").value = "";
+    $("cards-course-search").value = "";
+    $("course-search").value = "";
+    pageNumber = 1;
     renderCourses();
-    $("course").value = card.cours;
-    renderList();
+    const position = filteredCards().findIndex(entry => entry.card.id === savedId);
+    if (position >= 0) goToPage(Math.floor(position / PAGE_SIZE) + 1);
     $("notice").textContent = "Carte enregistrée.";
   } catch (error) {
     showError(error.message);
@@ -326,7 +434,11 @@ async function importCards(file, replace) {
       $("study").hidden = true;
       $("resume").hidden = true;
     }
-    $("course").value = "";
+    selectedCourse = "";
+    $("card-search").value = "";
+    $("cards-course-search").value = "";
+    $("course-search").value = "";
+    pageNumber = 1;
     renderCourses();
     $("notice").textContent = added || replace ? `${added} carte(s) importée(s).` : "Aucune nouvelle carte à ajouter.";
   } catch (error) {
@@ -379,7 +491,23 @@ async function exportCards() {
 }
 
 function connectControls() {
-  $("course").addEventListener("change", renderList);
+  $("nav-study").addEventListener("click", () => switchView("study"));
+  $("nav-cards").addEventListener("click", () => switchView("cards"));
+  for (const id of ["course", "cards-course"]) {
+    $(id).addEventListener("change", event => changeCourse(event.target.value));
+  }
+  for (const id of ["course-search", "cards-course-search"]) {
+    $(id).addEventListener("input", renderCourseOptions);
+  }
+  $("edit-course").addEventListener("input", renderCourseSuggestions);
+  $("card-search").addEventListener("input", () => goToPage(1));
+  $("page-prev-top").addEventListener("click", () => goToPage(pageNumber - 1));
+  $("page-next-top").addEventListener("click", () => goToPage(pageNumber + 1));
+  $("page-first").addEventListener("click", () => goToPage(1));
+  $("page-prev").addEventListener("click", () => goToPage(pageNumber - 1));
+  $("page-next").addEventListener("click", () => goToPage(pageNumber + 1));
+  $("page-last").addEventListener("click", () => goToPage(pageCount));
+  $("page-number").addEventListener("change", event => goToPage(event.target.value));
   $("batch-size").addEventListener("change", renderList);
   $("start").addEventListener("click", startStudy);
   $("resume").addEventListener("click", showStudy);
@@ -455,7 +583,7 @@ async function init() {
   connectControls();
   renderCourses();
   $("resume").hidden = !state.session;
-  for (const id of ["import", "export", "save-card"]) $(id).disabled = false;
+  for (const id of ["import", "export", "save-card", "nav-study", "nav-cards"]) $(id).disabled = false;
 }
 
 init();
