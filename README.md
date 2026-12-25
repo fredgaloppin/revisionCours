@@ -1,6 +1,38 @@
-# Révision de cours
+# Révision de cours v1.1
 
 Application HTML, JavaScript et Tailwind CSS pour réviser des concepts et des questions-réponses. L’archive inclut la feuille de style compilée et deux cartes de démonstration de **Sellerie-Maréchalerie**, aux pages 7 et 14 du manuel.
+
+## Nouveautés de la version 1.1
+
+- Une seule page HTML, deux vues **Réviser** et **Mes cartes**. Une seule vue est montée dans le DOM ; les lignes ne sont jamais générées au démarrage ni pendant une séance.
+- Pagination de 20 cartes, navigation en haut et en bas de la liste, saisie du numéro de page, accès direct à la première et à la dernière page.
+- Recherche sur toute la collection : cours, type, question, réponse et page, sans distinction d’accents ou de casse. Elle ne modifie pas les cartes choisies pour l’apprentissage.
+- Filtre de cours partagé entre les deux vues. Au-delà de 80 cours, un champ permet de retrouver un cours sans générer des milliers d’options ; le cours actif reste accessible. Le formulaire propose au maximum 20 suggestions.
+- Le passage d’une vue à l’autre préserve la séance, le formulaire, la recherche et la page courante. L’édition d’une carte préserve son identifiant et son compteur.
+- Sauvegardes locales, import/export JSON, paquets de révision et fonctionnement hors ligne inchangés. Le stockage utilise la même clé et le même format JSON. Le cache PWA passe de v2 à v3.
+- Aucune nouvelle dépendance. La feuille de style compilée incluse permet un déploiement direct.
+
+### Mise à jour du dépôt GitHub existant
+
+Exporte une sauvegarde JSON au préalable. Remplace uniquement ces huit fichiers, en conservant leurs chemins :
+- index.html
+- js/app.js
+- css/app.css
+- css/input.css
+- service-worker.js
+- package.json
+- package-lock.json
+- README.md
+
+L’archive de mise à jour contient exactement ces fichiers. Ne remplace pas ton fichier cartes.json ni les icônes ou le manifeste. Publie les huit fichiers dans un seul commit, puis recharge l’application après activation du nouveau service worker. Ne supprime pas les données du site : cela effacerait aussi les cartes enregistrées.
+
+La base utilisée pour cette mise à jour est l’archive Révision Cours du 12 décembre 2026 (dernière version enregistrée), non le contenu actuel du dépôt distant. Si tu as modifié ces fichiers depuis, compare les versions avant remplacement.
+
+### Tests et mesures
+
+Mesures dans Chromium, profil mobile : version précédente, 112 éléments HTML avec les deux cartes d’exemple et 7 116 avec 1 002 cartes. Après mise à jour : 72 éléments en vue Réviser (collection à 1 002 cartes), 229 en vue Mes cartes avec 1 002 ou 10 002 cartes ; 324 éléments avec 11 002 cartes réparties sur 1 003 cours. Le score EcoIndex devra être mesuré sur le site publié.
+
+Essais réussis : actualisation de la PWA et reprise d’une ancienne séance, filtre et pagination, recherche, révisions et paquets, création/modification/suppression, imports par fusion et remplacement, export (écriture simulée), et utilisation hors ligne. Aucune erreur JavaScript durant ces essais.
 
 ## Tester sous Linux
 
@@ -48,7 +80,7 @@ Remplace les fichiers de l’application à leur emplacement habituel et rouvre 
 - Après avoir affiché la réponse, choisis **Bon** pour valider la carte ou **À revoir** pour la remettre à la fin du paquet. Passe au paquet suivant quand toutes ses cartes sont validées.
 - Chaque clic sur **Bon** ajoute une validation. Le total est visible dans **Liste des cartes**. Les cartes existantes commencent à zéro si leur ancien fichier ou enregistrement ne contient aucun compteur.
 - La collection et la séance sont enregistrées dans le navigateur, sur l’appareil utilisé. **Reprendre la séance** retrouve l’état enregistré. Une séance utilise les cartes telles qu’elles étaient à son démarrage.
-- La liste est repliée à l’ouverture. Le filtre de cours s’applique à la liste et au démarrage d’une séance. Utilise le formulaire pour créer une carte et saisis un nouveau nom de cours pour l’ajouter au filtre.
+- La liste est accessible dans **Mes cartes**, avec 20 cartes par page. Le filtre de cours est partagé entre les deux vues ; la recherche textuelle s’applique uniquement à la consultation de la collection, pas au lancement d’une séance. Utilise le formulaire pour créer une carte et saisis un nouveau nom de cours pour l’ajouter au filtre.
 - **Exporter JSON** sauvegarde toutes les cartes et leurs compteurs, tous cours confondus. Lorsque le navigateur le permet, il propose de choisir le nom et le dossier et peut rouvrir le dernier dossier utilisé. Sinon, le navigateur télécharge le fichier sous le nom choisi.
 - À l’importation, **Ajouter les cartes** conserve la collection et ignore les doublons identiques. **Remplacer la collection** restaure le contenu d’un fichier et ferme la séance en cours après confirmation. L’export contient les cartes, tandis que la séance est enregistrée localement.
 

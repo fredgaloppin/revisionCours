@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `revision-cours:${self.registration.scope}:`;
-const CACHE = CACHE_PREFIX + "v2";
+const CACHE = CACHE_PREFIX + "v3";
 const APP_FILES = [
   "./", "./index.html", "./css/app.css", "./js/app.js", "./cartes.json",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"
